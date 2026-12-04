@@ -41,26 +41,43 @@ Invalid dates, locations, and configurations receive HTTP 422 before the
 payment middleware. Placidus and Koch are refused at absolute latitudes of 66°
 or more.
 
-## Coinbase Bazaar
+## Discovery
 
-Both routes declare strong Bazaar discovery metadata. Coinbase catalogs them
-after the first successful settlement through the CDP facilitator; there is no
-separate listing submission. Production configuration uses:
+Both routes declare strong Bazaar discovery metadata (`declareDiscoveryExtension`
+in `route-catalog.mjs`). It rides inside every 402 challenge whatever the
+facilitator. Coinbase catalogs it automatically only for settlements that clear
+through the CDP facilitator.
+
+Production runs on Base mainnet through `facilitator.payai.network`, a free,
+keyless facilitator chosen on 2026-08-31 after CDP credentials could not be
+reached. So there is no automatic CDP Bazaar listing. The gateway needs an
+explicit `/api/v1/register` submission to [402index.io](https://402index.io/),
+as its sibling `base-chain-data-gateway` carries in `402index-listing.json`.
+
+Production configuration is the `wrangler.jsonc` vars plus the `X402_PAY_TO`
+secret:
 
 ```text
 X402_NETWORK=eip155:8453
-X402_FACILITATOR_PROVIDER=cdp
-X402_FACILITATOR=https://api.cdp.coinbase.com/platform/v2/x402
-CDP_API_KEY_ID=...
-CDP_API_KEY_SECRET=...
-X402_PAY_TO=0x...
+X402_FACILITATOR=https://facilitator.payai.network
+X402_PAY_TO=<set with `wrangler secret put`, never a source constant>
 ```
 
 Do not put credentials or the production payout identity in source. The
 source law names the provider actor; deployment configuration binds that actor
 to the production account.
 
-For Base Sepolia proving, omit the CDP variables and use:
+The CDP path is still wired in `cdp-facilitator.mjs`. Choose it again if CDP
+credentials become reachable, since it alone feeds Coinbase's Bazaar:
+
+```text
+X402_FACILITATOR_PROVIDER=cdp
+X402_FACILITATOR=https://api.cdp.coinbase.com/platform/v2/x402
+CDP_API_KEY_ID=...
+CDP_API_KEY_SECRET=...
+```
+
+For Base Sepolia proving, use:
 
 ```text
 X402_NETWORK=eip155:84532
@@ -102,6 +119,3 @@ secrets—but no publication is authorized yet.
 - Paid HTTP boundary: RSC Quiescent / paid-ephemeris-gateway
 - x402 protocol: Red Cup Engineering / x402 Services Section
 - settlement witness: Lenticule Science / witness-journal RDF Services
-
-## Earlier work
-- `lib/legacy/2026-08-01-ops`: Earlier paid ephemeris gateway operations material. Origin: 561-group/bare-cedar-fog `services/rsc-quiescent/services/paid-ephemeris-gateway/ops`, restored from commit 271c444 on 2026-08-01.
